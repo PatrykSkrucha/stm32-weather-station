@@ -1,0 +1,12 @@
+# build outputs
+*.o
+*.elf
+*.bin
+*.hex
+*.map
+build/
+
+# editor / OS
+.vscode/
+*.swp
+.DS_Store
