@@ -9,4 +9,6 @@
 #define BME280_MODE 0xF4
 #define BME280_TEMP 0xFA
 
+#define BME280_FORCED_MODE 0x25
+
 #endif

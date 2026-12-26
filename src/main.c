@@ -7,8 +7,18 @@
 static volatile uint16_t dig_T1;
 static volatile int16_t  dig_T2, dig_T3;
 
-//static int32_t t_fine;
+static int32_t t_fine;
 
+
+int32_t compensate_T(int32_t adc_T)
+{
+    int32_t var1, var2;
+    var1 = ((((adc_T >> 3) - ((int32_t)dig_T1 << 1))) * ((int32_t)dig_T2)) >> 11;
+    var2 = (((((adc_T >> 4) - ((int32_t)dig_T1)) * ((adc_T >> 4) - ((int32_t)dig_T1))) >> 12)
+            * ((int32_t)dig_T3)) >> 14;
+    t_fine = var1 + var2;
+    return (t_fine * 5 + 128) >> 8;
+}
 
 int main(void)
 {
@@ -51,18 +61,16 @@ int main(void)
 	dig_T2 = (int16_t)(calib[3] << 8 | calib[2]);
 	dig_T3 = (int16_t)(calib[5] << 8 | calib[4]);
 
-	uint8_t cmd = 0x27;
-	i2c_master_write(BME280_BUS_ADDR, BME280_MODE, &cmd, 1);
-	uint8_t control = 0;
-	i2c_master_read(BME280_BUS_ADDR, BME280_MODE, &control, 1);
-	if (control == cmd)
+	uint8_t cmd = BME280_FORCED_MODE;
+	while (1)
 	{
-		while (1)
-		{
-			GPIOA_ODR ^= (1u << 5);
-			for (volatile int i = 0; i<500000; i++);
-		}
+		uint8_t temp[3];
+		i2c_master_write(BME280_BUS_ADDR, BME280_MODE, &cmd, 1);
+		for (volatile int i = 0; i < 16000; i++);
+		i2c_master_read(BME280_BUS_ADDR, BME280_TEMP, temp, 3);
+		int32_t adc_T = ((int32_t)temp[0] << 12) | ((int32_t)temp[1] << 4) | (temp[2] >> 4);
+		volatile int32_t compensatie = compensate_T(adc_T);
+		GPIOA_ODR ^= (1u << 5);
+		for (volatile int i = 0; i < 3200000; i++);
 	}
-
-	while(1);
 }
