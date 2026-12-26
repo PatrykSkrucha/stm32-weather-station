@@ -20,12 +20,24 @@ int32_t compensate_T(int32_t adc_T)
     return (t_fine * 5 + 128) >> 8;
 }
 
+void HardFault_Handler(void)
+{
+	while (1)
+	{
+		GPIOA_ODR ^= (1u << 5);
+		for (volatile int i = 0; i < 50000; i++);
+	}
+
+}
+
 int main(void)
 {
 	RCC_AHB1 |= (1u << 0); //clock enable bus A
 	GPIOA_MODER &= ~(3u << 10); //clear PA5 gpio register
 	GPIOA_MODER |= (1u << 10); // PA5 output 
 
+	//__asm volatile("udf #0"); HardFault
+	
 	//sensor
 	RCC_AHB1 |= (1u << 1); //clock enable bus B
 	GPIOB_MODER &= ~(3u << 16); //pb8 in bme280
