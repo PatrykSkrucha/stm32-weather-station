@@ -29,4 +29,6 @@ flash: $(NAME).bin
 clean:
 	rm -rf $(NAME).elf $(NAME).bin $(OBJ_DIR)
 
-.PHONY: all flash clean
+re: clean all
+
+.PHONY: all flash clean re
