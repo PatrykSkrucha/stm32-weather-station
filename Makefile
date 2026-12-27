@@ -3,7 +3,7 @@ OBJCOPY = arm-none-eabi-objcopy
 CFLAGS = -mcpu=cortex-m4 -mthumb -nostdlib -g -O0 -Wall -fno-tree-loop-distribute-patterns -Iinc
 NAME    = blink
 INC_DIR = inc
-HEADERS = $(addprefix $(INC_DIR)/, stm32f401_regs.h bme280_regs.h i2c_utils.h)
+HEADERS = $(addprefix $(INC_DIR)/, stm32f401_regs.h bme280_regs.h i2c_utils.h oled_regs.h)
 SRC_DIR = src
 SRC = main.c startup.c i2c_utils.c
 OBJ_DIR = obj
