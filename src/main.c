@@ -3,12 +3,23 @@
 #include "stm32f401_regs.h"
 #include "bme280_regs.h"
 #include "i2c_utils.h"
+#include "oled_regs.h"
+#include "font5x7.h"
 
 static volatile uint16_t dig_T1;
 static volatile int16_t  dig_T2, dig_T3;
 
-static int32_t t_fine;
+static int32_t	t_fine;
+static uint8_t	oled_array[1024];
+static uint8_t	button_pressed = 0;
+static uint8_t	oled_status = OLED_DISPLAY_ON;
 
+static void oled_text(uint32_t page, uint32_t col, const char *s)
+{
+	for (; *s && col + 5 <= 128; s++, col += 6)
+		for (uint32_t k = 0; k < 5; k++)
+			oled_array[page * 128 + col + k] = font[(uint8_t)*s * 5 + k];
+}
 
 int32_t compensate_T(int32_t adc_T)
 {
@@ -34,17 +45,40 @@ void EXTI15_10_IRQHandler(void)
 {
 	EXTI_PR |= (1u << 13);
 	GPIOA_ODR ^= (1u << 5);
+	button_pressed = 1;
+}
+
+static void temp_to_str(int32_t t, char *buf)
+{
+	uint32_t i = 0;
+
+	if (t < 0)
+	{
+		buf[i++] = '-';
+		t = -t;                      
+	}
+	int32_t deg  = t / 100;          
+	int32_t frac = t % 100;          
+
+	if (deg >= 10)
+		buf[i++] = deg / 10 + '0';   
+	buf[i++] = deg % 10 + '0';       
+	buf[i++] = '.';
+	buf[i++] = frac / 10 + '0';      
+	buf[i++] = frac % 10 + '0';      
+	buf[i] = '\0';                   
 }
 
 int main(void)
 {
+	//LED2
 	RCC_AHB1ENR |= (1u << 0); //clock enable bus A
 	GPIOA_MODER &= ~(3u << 10); //clear PA5 gpio register
 	GPIOA_MODER |= (1u << 10); // PA5 output 
 
 	//__asm volatile("udf #0"); HardFault
 
-	RCC_AHB1ENR |= (1u << 2); // clock bus C
+	RCC_AHB1ENR |= (1u << 2); // clock bus C BUTTON B1
 	
 	//sensor
 	RCC_AHB1ENR |= (1u << 1); //clock enable bus B
@@ -74,13 +108,6 @@ int main(void)
 	EXTI_IMR |= (1u << 13);
 	NVIC_ISER1 = (1u << 8);
 
-	uint8_t chip_id = 0;
-	i2c_master_read(BME280_BUS_ADDR, BME280_REG_ID, &chip_id, 1);
-	//if (chip_id == BME280_CHIP_ID)
-
-
-
-
 	uint8_t calib[6];
 	i2c_master_read(BME280_BUS_ADDR, BME280_CALIB, calib, 6);
 	
@@ -89,6 +116,19 @@ int main(void)
 	dig_T3 = (int16_t)(calib[5] << 8 | calib[4]);
 
 	uint8_t cmd = BME280_FORCED_MODE;
+
+	//OLED
+	uint8_t oled_cmd[] = {OLED_CHARGE_PUMP, OLED_CHARGE_PUMP_ON,
+	                      OLED_ADDR_MODE, OLED_CTRL_CMD, 
+	                      OLED_SET_COLUMNS, 0, 127,
+	                      OLED_SET_PAGES, 0, 7,
+	                      OLED_SHOW_RAM};
+	i2c_master_write(OLED_BUS_ADDR, OLED_CTRL_CMD, oled_cmd, sizeof(oled_cmd));
+	i2c_master_write(OLED_BUS_ADDR, OLED_CTRL_DATA, oled_array, sizeof(oled_array));
+
+	uint8_t on = OLED_DISPLAY_ON;
+	i2c_master_write(OLED_BUS_ADDR, OLED_CTRL_CMD, &on, 1);
+
 	while (1)
 	{
 		uint8_t temp[3];
@@ -97,7 +137,20 @@ int main(void)
 		i2c_master_read(BME280_BUS_ADDR, BME280_TEMP, temp, 3);
 		int32_t adc_T = ((int32_t)temp[0] << 12) | ((int32_t)temp[1] << 4) | (temp[2] >> 4);
 		volatile int32_t compensatie = compensate_T(adc_T);
+		char buf[8];
+		temp_to_str(compensatie, buf);
+		oled_text(3, 46, buf);
+		i2c_master_write(OLED_BUS_ADDR, OLED_CTRL_DATA, oled_array, sizeof(oled_array));
 		GPIOA_ODR ^= (1u << 5);
-		for (volatile int i = 0; i < 3200000; i++);
+		for (volatile int i = 0; i < 3200000; i++)
+		{
+			if (button_pressed)
+			{
+				oled_status ^= 1u;       // AF <-> AE
+				i2c_master_write(OLED_BUS_ADDR, OLED_CTRL_CMD, &oled_status, 1);
+				for (volatile int j = 0; j < 50000; j++);   // ok. 30 ms
+				button_pressed = 0;
+			}
+		}
 	}
 }
