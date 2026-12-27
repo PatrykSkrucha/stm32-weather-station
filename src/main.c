@@ -30,16 +30,24 @@ void HardFault_Handler(void)
 
 }
 
+void EXTI15_10_IRQHandler(void)
+{
+	EXTI_PR |= (1u << 13);
+	GPIOA_ODR ^= (1u << 5);
+}
+
 int main(void)
 {
-	RCC_AHB1 |= (1u << 0); //clock enable bus A
+	RCC_AHB1ENR |= (1u << 0); //clock enable bus A
 	GPIOA_MODER &= ~(3u << 10); //clear PA5 gpio register
 	GPIOA_MODER |= (1u << 10); // PA5 output 
 
 	//__asm volatile("udf #0"); HardFault
+
+	RCC_AHB1ENR |= (1u << 2); // clock bus C
 	
 	//sensor
-	RCC_AHB1 |= (1u << 1); //clock enable bus B
+	RCC_AHB1ENR |= (1u << 1); //clock enable bus B
 	GPIOB_MODER &= ~(3u << 16); //pb8 in bme280
 	GPIOB_MODER &= ~(3u << 18); //pb9 in bme280
 	GPIOB_MODER |= (2u << 16); //pb8 in bme280
@@ -49,15 +57,22 @@ int main(void)
 	GPIOB_AFRH |= (4u << 0) | (4u << 4);
 
 	//i2c
-	RCC_APB1 |= (1u << 21); //clock on
+	RCC_APB1ENR |= (1u << 21); //clock on
 	I2C1_CR2 &= ~(0x3Fu << 0); //freq clean
 	I2C1_CR2 |= (16u << 0); //frequency 16 MHz
 	I2C1_CRR &= ~(0xFFFu << 0);
 	I2C1_CRR |= (80u << 0); //speed
-	I2C1_TRISE &= ~(0x3F << 0);
-	I2C1_TRISE |= (17 << 0); //rise time
-	I2C1_CR1 |= (1 << 0); //Peripheral enable
+	I2C1_TRISE &= ~(0x3Fu << 0);
+	I2C1_TRISE |= (17u << 0); //rise time
+	I2C1_CR1 |= (1u << 0); //Peripheral enable
 
+	//exti
+	RCC_APB2ENR |= (1u << 14); //syscfn clock
+	SYSCFG_EXTICR4 &= ~(0xFu << 4);
+	SYSCFG_EXTICR4 |= (2u << 4);
+	EXTI_FTSR |= (1u << 13);
+	EXTI_IMR |= (1u << 13);
+	NVIC_ISER1 = (1u << 8);
 
 	uint8_t chip_id = 0;
 	i2c_master_read(BME280_BUS_ADDR, BME280_REG_ID, &chip_id, 1);

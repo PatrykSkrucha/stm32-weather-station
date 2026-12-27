@@ -17,6 +17,7 @@ void SVC_Handler(void) __attribute__((weak, alias("Default_Handler")));
 void DebugMon_Handler(void) __attribute__((weak, alias("Default_Handler")));
 void PendSV_Handler(void) __attribute__((weak, alias("Default_Handler")));
 void SysTick_Handler(void) __attribute__((weak, alias("Default_Handler")));
+void EXTI15_10_IRQHandler(void) __attribute__((weak, alias("Default_Handler")));
 
 __attribute__((section(".isr_vector")))
 const uint32_t vector_table[] = {
@@ -33,6 +34,7 @@ const uint32_t vector_table[] = {
 	0,
 	(uint32_t)&PendSV_Handler,
 	(uint32_t)&SysTick_Handler,
+	[56] = (uint32_t)&EXTI15_10_IRQHandler,
 };
 
 int main(void);
