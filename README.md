@@ -46,3 +46,6 @@ Debug: run `st-util` in one terminal, then
 - RM0368: STM32F401 reference manual
 - UM1724: Nucleo-64 user manual
 - BME280 datasheet (BST-BME280-DS001)
+
+## Credits
+- 5x7 font from [Adafruit GFX Library](https://github.com/adafruit/Adafruit-GFX-Library), BSD 2-Clause, see `licenses/Adafruit-GFX-LICENSE.txt`
