@@ -9,6 +9,9 @@ will send the data over Wi-Fi (MQTT).
 - Startup: vector table with weak default handlers, Reset_Handler with
   .data/.bss init, custom linker.ld
 - GPIO: LED on PA5 (LD2), toggled on every measurement
+- SysTick: 1 ms time base from the 16 MHz HSI clock, used for `delay_ms()` and
+  for timing the main loop
+- Non-blocking main loop: measures every 2 s and checks the button in between
 - I2C1 master (PB8 = SCL, PB9 = SDA, 100 kHz): read and write, polling with
   timeouts and error handling (BERR, ARLO, AF)
 - BME280 (0x76): calibration readout, periodic temperature measurement in
@@ -46,11 +49,13 @@ Debug: run `st-util` in one terminal, then
 - [x] BME280 temperature
 - [x] OLED display (SSD1306)
 - [x] Button interrupt (EXTI)
+- [x] SysTick time base, non-blocking main loop
 - [ ] BME280 pressure and humidity
 - [ ] UART link to ESP32, MQTT
 
 ## References
 - RM0368: STM32F401 reference manual
+- PM0214: Cortex-M4 programming manual (SysTick, NVIC)
 - UM1724: Nucleo-64 user manual
 - BME280 datasheet (BST-BME280-DS001)
 - SSD1306 datasheet
