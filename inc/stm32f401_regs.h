@@ -52,4 +52,9 @@
 #define EXTI_PR			(*(volatile uint32_t *) (EXTI_BASE + 0x14))
 #define NVIC_ISER1		(*(volatile uint32_t *) (0xE000E104))
 
+//SysTick timer
+#define STK_CTRL		(*(volatile uint32_t *) (0xE000E010))
+#define STK_LOAD		(*(volatile uint32_t *) (0xE000E014))
+#define STK_VAL			(*(volatile uint32_t *) (0xE000E018))
+
 #endif
