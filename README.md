@@ -1,29 +1,34 @@
 # stm32-weather-station
 
 Bare-metal weather station on the STM32F401RE (Nucleo-F401RE), written from
-scratch without HAL or CMSIS. The STM32 reads a BME280 sensor over I2C and
-shows the results on an OLED display. Later an ESP32-C6, connected over UART,
+scratch without HAL or CMSIS. The STM32 reads the temperature from a BME280
+sensor over I2C and shows it on an OLED display. Later an ESP32-C6, connected over UART,
 will send the data over Wi-Fi (MQTT).
 
 ## What works
-- Startup: vector table, Reset_Handler with .data/.bss init, custom linker.ld
-- GPIO: LED on PA5 (LD2), blink loop
+- Startup: vector table with weak default handlers, Reset_Handler with
+  .data/.bss init, custom linker.ld
+- GPIO: LED on PA5 (LD2), toggled on every measurement
 - I2C1 master (PB8 = SCL, PB9 = SDA, 100 kHz): read and write, polling with
   timeouts and error handling (BERR, ARLO, AF)
-- BME280: chip ID (0x60), calibration readout, writing ctrl_meas
-
-## In progress
-- BME280 temperature readout (0xFA) and compensation
+- BME280 (0x76): calibration readout, periodic temperature measurement in
+  forced mode, fixed-point compensation
+- SSD1306 OLED (0x3C, 128x64): framebuffer and 5x7 font, shows the current
+  temperature
+- User button B1 (PC13): EXTI interrupt, turns the display on and off
+- HardFault_Handler: fast LED blink instead of a silent hang
 
 ## Layout
 | File | Purpose |
 |------|---------|
 | `linker.ld` | Memory map (512K flash, 96K RAM) |
-| `startup.c` | Vector table and Reset_Handler |
-| `stm32f401_regs.h` | Register addresses and bit definitions |
-| `i2c_utils.c/.h` | I2C1 read/write driver |
-| `bme280.h` | BME280 register map |
-| `main.c` | Application |
+| `src/startup.c` | Vector table and Reset_Handler |
+| `src/main.c` | Application: init, measurement loop, display, interrupt handlers |
+| `src/i2c_utils.c`, `inc/i2c_utils.h` | I2C1 read/write driver |
+| `inc/stm32f401_regs.h` | Register addresses and bit definitions |
+| `inc/bme280_regs.h` | BME280 register map |
+| `inc/oled_regs.h` | SSD1306 commands |
+| `inc/font5x7.h` | 5x7 font (Adafruit GFX) |
 
 ## Build & flash
 Requires `arm-none-eabi-gcc` and `stlink-tools`.
@@ -38,14 +43,17 @@ Debug: run `st-util` in one terminal, then
 
 ## Roadmap
 - [x] Startup code, GPIO, I2C driver
-- [ ] BME280 temperature, pressure, humidity
-- [ ] OLED display (SSD1306)
+- [x] BME280 temperature
+- [x] OLED display (SSD1306)
+- [x] Button interrupt (EXTI)
+- [ ] BME280 pressure and humidity
 - [ ] UART link to ESP32, MQTT
 
 ## References
 - RM0368: STM32F401 reference manual
 - UM1724: Nucleo-64 user manual
 - BME280 datasheet (BST-BME280-DS001)
+- SSD1306 datasheet
 
 ## Credits
 - 5x7 font from [Adafruit GFX Library](https://github.com/adafruit/Adafruit-GFX-Library), BSD 2-Clause, see `licenses/Adafruit-GFX-LICENSE.txt`
