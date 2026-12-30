@@ -57,4 +57,12 @@
 #define STK_LOAD		(*(volatile uint32_t *) (0xE000E014))
 #define STK_VAL			(*(volatile uint32_t *) (0xE000E018))
 
+//flash
+#define FLASH_BASE 		0x40023C00
+#define FLASH_ACR		(*(volatile uint32_t *) (FLASH_BASE + 0x00))
+#define RCC_PLLCFGR		(*(volatile uint32_t *) (RCC_BASE + 0x04))
+#define RCC_CR			(*(volatile uint32_t *) (RCC_BASE + 0x00))
+#define PLLRDY			(1u << 25)
+#define RCC_CFGR		(*(volatile uint32_t *) (RCC_BASE + 0x08))
+
 #endif

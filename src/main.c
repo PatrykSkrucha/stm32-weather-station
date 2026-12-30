@@ -15,6 +15,24 @@ volatile static uint8_t		button_pressed = 0;
 static uint8_t				oled_status = OLED_DISPLAY_ON;
 volatile static uint32_t	ticks;
 
+void pll_init(void)
+{
+	FLASH_ACR |= (2u << 0);
+	//M, N, P clean
+	RCC_PLLCFGR &= ~(0x7FFF << 0); // N & M
+	RCC_PLLCFGR &= ~(3u << 16);
+	//M = 16, N = 336, P = 4 -> 84MHz
+	RCC_PLLCFGR |= (16u << 0);
+	RCC_PLLCFGR |= (336u << 6);
+	RCC_PLLCFGR |= (1u << 16);
+	RCC_CR |= (1u << 24);
+	while (!(RCC_CR & PLLRDY));
+	//lowering the speed for i2c(48MHz max):
+	RCC_CFGR |= (4u << 10);
+	RCC_CFGR |= (1u << 1);
+	while (!(RCC_CFGR & (2u << 2)));
+}
+
 static void oled_text(uint32_t page, uint32_t col, const char *s)
 {
 	for (; *s && col + 5 <= 128; s++, col += 6)
@@ -80,6 +98,7 @@ static void delay_ms(uint32_t ms)
 
 int main(void)
 {
+	pll_init();
 	//LED2
 	RCC_AHB1ENR |= (1u << 0); //clock enable bus A
 	GPIOA_MODER &= ~(3u << 10); //clear PA5 gpio register
@@ -102,11 +121,11 @@ int main(void)
 	//i2c
 	RCC_APB1ENR |= (1u << 21); //clock on
 	I2C1_CR2 &= ~(0x3Fu << 0); //freq clean
-	I2C1_CR2 |= (16u << 0); //frequency 16 MHz
+	I2C1_CR2 |= (42u << 0); //frequency 16 MHz
 	I2C1_CRR &= ~(0xFFFu << 0);
-	I2C1_CRR |= (80u << 0); //speed
+	I2C1_CRR |= (210u << 0); //speed
 	I2C1_TRISE &= ~(0x3Fu << 0);
-	I2C1_TRISE |= (17u << 0); //rise time
+	I2C1_TRISE |= (43u << 0); //rise time
 	I2C1_CR1 |= (1u << 0); //Peripheral enable
 
 	//exti
@@ -118,7 +137,7 @@ int main(void)
 	NVIC_ISER1 = (1u << 8);
 
 	//SysTick
-	STK_LOAD = 16000 - 1u;
+	STK_LOAD = 84000 - 1u;
 	STK_VAL = 0;
 	STK_CTRL |= (0x7 << 0);
 
