@@ -27,7 +27,7 @@ void pll_init(void)
 	RCC_PLLCFGR |= (1u << 16);
 	RCC_CR |= (1u << 24);
 	while (!(RCC_CR & PLLRDY));
-	//lowering the speed for i2c(48MHz max):
+	//lowering the speed for i2c(42MHz max):
 	RCC_CFGR |= (4u << 10);
 	RCC_CFGR |= (1u << 1);
 	while (!(RCC_CFGR & (2u << 2)));
@@ -121,7 +121,7 @@ int main(void)
 	//i2c
 	RCC_APB1ENR |= (1u << 21); //clock on
 	I2C1_CR2 &= ~(0x3Fu << 0); //freq clean
-	I2C1_CR2 |= (42u << 0); //frequency 16 MHz
+	I2C1_CR2 |= (42u << 0); //frequency 42 MHz
 	I2C1_CRR &= ~(0xFFFu << 0);
 	I2C1_CRR |= (210u << 0); //speed
 	I2C1_TRISE &= ~(0x3Fu << 0);
