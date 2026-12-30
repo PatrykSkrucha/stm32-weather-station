@@ -8,8 +8,10 @@ will send the data over Wi-Fi (MQTT).
 ## What works
 - Startup: vector table with weak default handlers, Reset_Handler with
   .data/.bss init, custom linker.ld
+- Clock: 84 MHz from the PLL (HSI 16 MHz, M = 16, N = 336, P = 4), 2 flash wait
+  states, APB1 at 42 MHz
 - GPIO: LED on PA5 (LD2), toggled on every measurement
-- SysTick: 1 ms time base from the 16 MHz HSI clock, used for `delay_ms()` and
+- SysTick: 1 ms time base from the 84 MHz core clock, used for `delay_ms()` and
   for timing the main loop
 - Non-blocking main loop: measures every 2 s and checks the button in between
 - I2C1 master (PB8 = SCL, PB9 = SDA, 100 kHz): read and write, polling with
@@ -50,6 +52,7 @@ Debug: run `st-util` in one terminal, then
 - [x] OLED display (SSD1306)
 - [x] Button interrupt (EXTI)
 - [x] SysTick time base, non-blocking main loop
+- [x] 84 MHz system clock (PLL)
 - [ ] BME280 pressure and humidity
 - [ ] UART link to ESP32, MQTT
 
